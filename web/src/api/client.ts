@@ -8,6 +8,8 @@ import { OverviewResponseSchema } from "../types/overview";
 import type { BoroughOverview } from "../types/overview";
 import { SourcesResponseSchema } from "../types/sources";
 import type { SourceStatus } from "../types/sources";
+import { TrendsResponseSchema } from "../types/trends";
+import type { TrendSeries } from "../types/trends";
 
 export async function fetchOverview(): Promise<BoroughOverview[]> {
   const res = await fetch("/mocks/overview.json");
@@ -19,4 +21,10 @@ export async function fetchSources(): Promise<SourceStatus[]> {
   const res = await fetch("/mocks/sources.json");
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return SourcesResponseSchema.parse(await res.json());
+}
+
+export async function fetchTrends(): Promise<TrendSeries[]> {
+  const res = await fetch("/mocks/trends.json");
+  if (!res.ok) throw new Error(`Request fao;ed" ${res.status}`);
+  return TrendsResponseSchema.parse(await res.json());
 }
