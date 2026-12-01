@@ -1,8 +1,8 @@
 /**
  * App.tsx
- * Root component. Loads the overview and data-source info, keeps track
- * of which boroughs are selected, and renders the picker, freshness
- * boxes and one card per borough.
+ * Root component. Loads the overview, data-source and trend data, keeps
+ * track of which boroughs are selected, and renders the picker,
+ * freshness boxes, one card per borough and the trend chart.
  */
 
 import { useEffect, useState } from "react";
@@ -10,9 +10,11 @@ import type { BoroughOverview } from "./types/overview";
 import OverviewCard from "./components/OverviewCard";
 import SiteHeader from "./components/SiteHeader";
 import BoroughPicker from "./components/BoroughPicker";
-import { fetchOverview, fetchSources } from "./api/client";
+import { fetchOverview, fetchSources, fetchTrends } from "./api/client";
 import type { SourceStatus } from "./types/sources";
 import FreshnessPills from "./components/FreshnessPills";
+import type { TrendSeries } from "./types/trends";
+import TrendChart from "./components/TrendChart";
 
 // Keep in sync with --b0, --b1, --b2 in index.css
 const COLOURS = ["#2b5fd9", "#d4570f", "#13866b"];
@@ -29,12 +31,14 @@ export default function App() {
     (code) => data.find((b) => b.code === code) ?? [],
   );
   const [sources, setSources] = useState<SourceStatus[]>([]);
+  const [trends, setTrends] = useState<TrendSeries[]>([]);
 
   useEffect(() => {
-    Promise.all([fetchOverview(), fetchSources()])
-      .then(([overview, sourceList]) => {
+    Promise.all([fetchOverview(), fetchSources(), fetchTrends()])
+      .then(([overview, sourceList, trendList]) => {
         setData(overview);
         setSources(sourceList);
+        setTrends(trendList);
       })
       .catch((e) => setError(String(e)))
       .finally(() => setIsLoading(false));
@@ -62,6 +66,7 @@ export default function App() {
                 <OverviewCard key={b.code} borough={b} colour={COLOURS[i]} />
               ))}
             </div>
+            <TrendChart boroughs={shown} series={trends} colours={COLOURS} />
           </>
         )}
       </main>
