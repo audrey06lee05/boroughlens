@@ -14,7 +14,8 @@ import { fetchOverview, fetchSources } from "./api/client";
 import type { SourceStatus } from "./types/sources";
 import FreshnessPills from "./components/FreshnessPills";
 
-const COLOURS = ["var(--b0)", "var(--b1)", "var(--b2)"];
+// Keep in sync with --b0, --b1, --b2 in index.css
+const COLOURS = ["#2b5fd9", "#d4570f", "#13866b"];
 
 export default function App() {
   const [data, setData] = useState<BoroughOverview[]>([]);
