@@ -1,8 +1,8 @@
 /**
  * App.tsx
- * Root component. Loads the overview, data-source and trend data, keeps
- * track of which boroughs are selected, and renders the picker,
- * freshness boxes, one card per borough and the trend chart.
+ * Root component. Loads the overview, data-source, trend and crime data,
+ * keeps track of which boroughs are selected, and renders the picker,
+ * freshness boxes, one card per borough, the trend chart and the crime breakdown.
  */
 
 import { useEffect, useState } from "react";
@@ -10,11 +10,18 @@ import type { BoroughOverview } from "./types/overview";
 import OverviewCard from "./components/OverviewCard";
 import SiteHeader from "./components/SiteHeader";
 import BoroughPicker from "./components/BoroughPicker";
-import { fetchOverview, fetchSources, fetchTrends } from "./api/client";
+import {
+  fetchOverview,
+  fetchSources,
+  fetchTrends,
+  fetchCrime,
+} from "./api/client";
 import type { SourceStatus } from "./types/sources";
 import FreshnessPills from "./components/FreshnessPills";
 import type { TrendSeries } from "./types/trends";
 import TrendChart from "./components/TrendChart";
+import type { CrimeBreakdown } from "./types/crime";
+import CrimeCategories from "./components/CrimeCategories";
 
 // Keep in sync with --b0, --b1, --b2 in index.css
 const COLOURS = ["#2b5fd9", "#d4570f", "#13866b"];
@@ -32,13 +39,15 @@ export default function App() {
   );
   const [sources, setSources] = useState<SourceStatus[]>([]);
   const [trends, setTrends] = useState<TrendSeries[]>([]);
+  const [crime, setCrime] = useState<CrimeBreakdown[]>([]);
 
   useEffect(() => {
-    Promise.all([fetchOverview(), fetchSources(), fetchTrends()])
-      .then(([overview, sourceList, trendList]) => {
+    Promise.all([fetchOverview(), fetchSources(), fetchTrends(), fetchCrime()])
+      .then(([overview, sourceList, trendList, crimeList]) => {
         setData(overview);
         setSources(sourceList);
         setTrends(trendList);
+        setCrime(crimeList);
       })
       .catch((e) => setError(String(e)))
       .finally(() => setIsLoading(false));
@@ -67,6 +76,7 @@ export default function App() {
               ))}
             </div>
             <TrendChart boroughs={shown} series={trends} colours={COLOURS} />
+            <CrimeCategories boroughs={shown} crime={crime} colours={COLOURS} />
           </>
         )}
       </main>
