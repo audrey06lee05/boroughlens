@@ -1,0 +1,41 @@
+/*
+ * SiteFooter.css
+ * Styles for the footer: two columns of sources and limitations.
+ */
+
+.site-footer {
+  border-top: 1px solid var(--line);
+  margin-top: 40px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.site-footer-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 820px) {
+  .site-footer-inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+.site-footer h4 {
+  margin: 0 0 8px;
+  color: var(--ink);
+  font-size: 0.875rem;
+}
+
+.site-footer ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.site-footer li {
+  margin-bottom: 4px;
+}

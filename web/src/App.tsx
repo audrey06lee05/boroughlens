@@ -24,6 +24,7 @@ import TrendChart from "./components/TrendChart";
 import type { CrimeBreakdown } from "./types/crime";
 import CrimeCategories from "./components/CrimeCategories";
 import RentBuyCalculator from "./components/RentBuyCalculator";
+import SiteFooter from "./components/SiteFooter";
 import type { MortgageRate } from "./types/rates";
 
 // Keep in sync with --b0, --b1, --b2 in index.css
@@ -96,6 +97,7 @@ export default function App() {
           </>
         )}
       </main>
+      <SiteFooter />
     </>
   );
 }
