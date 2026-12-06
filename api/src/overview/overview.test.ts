@@ -22,6 +22,9 @@ const hackney: OverviewDbRow = {
   average_rent: 2680,
   rent_change_pct: "4.377068",
   rent_published: "2026-11-18",
+  crimes_12m: 31234,
+  crime_month: "2026-09",
+  crime_published: "2026-12-06",
 };
 
 const noData: OverviewDbRow = {
@@ -36,6 +39,9 @@ const noData: OverviewDbRow = {
   average_rent: null,
   rent_change_pct: null,
   rent_published: null,
+  crimes_12m: null,
+  crime_month: null,
+  crime_published: null,
 };
 
 function dbReturning(rows: OverviewDbRow[]): Db {
@@ -69,8 +75,17 @@ describe("toOverview", () => {
     });
   });
 
-  it("returns null for crime until that source is ingested", () => {
-    expect(toOverview([hackney])[0].crimePer1000).toBeNull();
+  it("turns a 12-month crime total into a rate per 1,000 residents", () => {
+    expect(toOverview([hackney])[0].crimePer1000).toEqual({
+      value: 120.5,
+      annualChange: null,
+      period: "2026-09",
+      publishedAt: "2026-12-06",
+    });
+  });
+
+  it("returns null for metrics that haven't been ingested", () => {
+    expect(toOverview([noData])[0].crimePer1000).toBeNull();
     expect(toOverview([noData])[0].averageRent).toBeNull();
   });
 });

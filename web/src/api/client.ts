@@ -1,7 +1,7 @@
 /**
  * client.ts
- * Functions the UI uses to get data. For now they read mock JSON from
- * /public/mocks; later only the URLs change to point at the real API.
+ * Functions the UI uses to get data from the BoroughLens API. Every response
+ * is validated with Zod before the UI uses it.
  */
 
 import { OverviewResponseSchema } from "../types/overview";
@@ -28,13 +28,13 @@ export async function fetchSources(): Promise<SourceStatus[]> {
 }
 
 export async function fetchTrends(): Promise<TrendSeries[]> {
-  const res = await fetch("/mocks/trends.json");
+  const res = await fetch("/api/trends");
   if (!res.ok) throw new Error(`Request fao;ed" ${res.status}`);
   return TrendsResponseSchema.parse(await res.json());
 }
 
 export async function fetchCrime(): Promise<CrimeBreakdown[]> {
-  const res = await fetch("/mocks/crime.json");
+  const res = await fetch("/api/crime");
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return CrimeResponseSchema.parse(await res.json());
 }

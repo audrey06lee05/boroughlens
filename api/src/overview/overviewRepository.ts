@@ -1,7 +1,8 @@
 /**
  * overviewRepository.ts
- * SQL for the overview endpoint: every borough with its latest house price
- * and latest rent, each from that source's ACTIVE release (nulls if none yet).
+ * SQL for the overview endpoint: every borough with its latest house price,
+ * latest rent and last-12-months crime total, each from that source's ACTIVE
+ * release (nulls if none yet).
  */
 
 import type { Db } from "../app";
@@ -18,6 +19,9 @@ export type OverviewDbRow = {
   average_rent: number | null;
   rent_change_pct: string | null;
   rent_published: string | null;
+  crimes_12m: number | null;
+  crime_month: string | null;
+  crime_published: string | null;
 };
 
 export async function getOverviewRows(db: Db): Promise<OverviewDbRow[]> {
@@ -25,7 +29,7 @@ export async function getOverviewRows(db: Db): Promise<OverviewDbRow[]> {
     WITH active AS (
       SELECT source, id, COALESCE(published_at, finished_at::date) AS published
       FROM source_releases
-      WHERE status = 'active' AND source IN ('price', 'rent')
+      WHERE status = 'active' AND source IN ('price', 'rent', 'crime')
     ),
     latest_price AS (
       SELECT DISTINCT ON (h.gss_code) h.gss_code, h.month, h.average_price, h.annual_change_pct
@@ -38,6 +42,12 @@ export async function getOverviewRows(db: Db): Promise<OverviewDbRow[]> {
       FROM rents r
       JOIN active a ON a.id = r.release_id AND a.source = 'rent'
       ORDER BY r.gss_code, r.month DESC
+    ),
+    crime_totals AS (
+      SELECT c.gss_code, sum(c.crime_count)::int AS crimes_12m, max(c.month) AS month
+      FROM crime_counts c
+      JOIN active a ON a.id = c.release_id AND a.source = 'crime'
+      GROUP BY c.gss_code
     )
     SELECT ar.gss_code,
            ar.name,
@@ -49,10 +59,14 @@ export async function getOverviewRows(db: Db): Promise<OverviewDbRow[]> {
            to_char(r.month, 'YYYY-MM')        AS rent_month,
            r.average_rent,
            r.annual_change_pct::text          AS rent_change_pct,
-           to_char((SELECT published FROM active WHERE source = 'rent'), 'YYYY-MM-DD')  AS rent_published
+           to_char((SELECT published FROM active WHERE source = 'rent'), 'YYYY-MM-DD')  AS rent_published,
+           c.crimes_12m,
+           to_char(c.month, 'YYYY-MM')        AS crime_month,
+           to_char((SELECT published FROM active WHERE source = 'crime'), 'YYYY-MM-DD') AS crime_published
     FROM areas ar
     LEFT JOIN latest_price p USING (gss_code)
     LEFT JOIN latest_rent r USING (gss_code)
+    LEFT JOIN crime_totals c USING (gss_code)
     ORDER BY ar.name
   `);
   return rows;

@@ -62,7 +62,7 @@ export default function TrendChart({ boroughs, series, colours }: Props) {
     <section className="panel">
       <h2>Trends</h2>
       <p className="section-sub">
-        Last 24 months. Hover over the chart to see values.
+        Last {rows.length} months{metric === "crime" ? " (crimes per 1,000 residents each month)" : ""}. Hover over the chart to see values.
       </p>
 
       <div className="tabs" role="tablist">

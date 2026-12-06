@@ -59,7 +59,7 @@ export default function OverviewCard({ borough, colour }: Props) {
         (Census 2021)
       </p>
       <MetricRow
-        label="Crimes per 1,000 residents"
+        label="Crimes per 1,000 residents (12 months)"
         metric={borough.crimePer1000}
         money={false}
       />
