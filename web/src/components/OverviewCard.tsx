@@ -16,9 +16,18 @@ function MetricRow({
   money,
 }: {
   label: string;
-  metric: Metric;
+  metric: Metric | null;
   money: boolean;
 }) {
+  if (metric === null) {
+    return (
+      <div className="metric">
+        <div className="metric-label">{label}</div>
+        <div className="metric-missing">No data yet</div>
+      </div>
+    );
+  }
+
   return (
     <div className="metric">
       <div className="metric-label">

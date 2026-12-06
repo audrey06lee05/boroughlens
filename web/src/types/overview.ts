@@ -19,9 +19,9 @@ export const BoroughOverviewSchema = z.object({
   code: z.string(),
   name: z.string(),
   population: z.number(),
-  crimePer1000: MetricSchema,
-  averageRent: MetricSchema,
-  averagePrice: MetricSchema,
+  crimePer1000: MetricSchema.nullable(),
+  averageRent: MetricSchema.nullable(),
+  averagePrice: MetricSchema.nullable(),
 });
 
 export const OverviewResponseSchema = z.array(BoroughOverviewSchema);

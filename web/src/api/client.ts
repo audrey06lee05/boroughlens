@@ -16,7 +16,7 @@ import { RatesResponseSchema } from "../types/rates";
 import type { MortgageRate } from "../types/rates";
 
 export async function fetchOverview(): Promise<BoroughOverview[]> {
-  const res = await fetch("/mocks/overview.json");
+  const res = await fetch("/api/overview");
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return OverviewResponseSchema.parse(await res.json());
 }

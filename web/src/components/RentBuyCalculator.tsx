@@ -25,13 +25,13 @@ type Props = {
 
 function defaultsFor(b: BoroughOverview): RentVsBuyInput {
   // ← starting values from that borough's data
-  const price = b.averagePrice.value;
+  const price = b.averagePrice?.value ?? 0;
   return {
     price,
     deposit: Math.round((price * 0.15) / 5_000) * 5_000, // ← 15% deposit, rounded to nearest £5k
     annualRatePct: 4.5,
     termYears: 30,
-    monthlyRent: b.averageRent.value,
+    monthlyRent: b.averageRent?.value ?? 0,
     years: 5,
     rentGrowthPct: 4,
     firstTimeBuyer: true,

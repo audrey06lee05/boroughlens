@@ -52,3 +52,9 @@
 .metric-change.down {
   color: var(--down);
 }
+
+.metric-missing {
+  font-size: 0.875rem;
+  color: var(--faint);
+  padding: 4px 0;
+}
