@@ -28,3 +28,11 @@ export function isStale(dataTo: string, today: Date = new Date()): boolean {
   const ageInDays = (today.getTime() - endOfMonth.getTime()) / 86_400_000;
   return ageInDays > 90;
 }
+
+export function formatDay(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}

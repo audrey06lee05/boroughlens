@@ -5,19 +5,10 @@
  */
 
 import type { SourceStatus } from "../types/sources";
-import { formatPeriod, isStale } from "../utils/format";
+import { formatDay, formatPeriod, isStale } from "../utils/format";
 import "./FreshnessPills.css";
 
 type Props = { sources: SourceStatus[] };
-
-function formatDay(iso: string): string {
-  // ← "2026-11-02" → "2 Nov 2026"
-  return new Date(iso).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export default function FreshnessPills({ sources }: Props) {
   return (

@@ -1,0 +1,27 @@
+/*
+ * DataStatusPage.css
+ * Styles for the data status details table.
+ */
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.status-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.status-table th,
+.status-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--soft);
+  white-space: nowrap;
+}
+
+.status-table th {
+  color: var(--muted);
+  font-weight: 600;
+}

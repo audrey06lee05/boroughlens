@@ -3,6 +3,7 @@
  * Top bar shown on every page: logo, subtitle and main navigation.
  */
 
+import { NavLink } from "react-router-dom";
 import "./SiteHeader.css";
 
 export default function SiteHeader() {
@@ -15,11 +16,11 @@ export default function SiteHeader() {
         </div>
         <span className="site-subtitle">London · 32 boroughs</span>
         <nav className="site-nav">
-          <a href="#" className="active">
+          <NavLink to="/" end>
             Compare
-          </a>
-          <a href="#">Data status</a>
-          <a href="#">Sources & limitations</a>
+          </NavLink>
+          <NavLink to="/status">Data status</NavLink>
+          <a href="#sources">Sources & limitations</a>
         </nav>
       </div>
     </header>

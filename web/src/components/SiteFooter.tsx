@@ -44,7 +44,7 @@ const LIMITATIONS = [
 
 export default function SiteFooter() {
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" id="sources">
       <div className="site-footer-inner">
         <div>
           <h4>Sources</h4>

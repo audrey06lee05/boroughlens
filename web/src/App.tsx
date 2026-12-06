@@ -1,50 +1,41 @@
 /**
  * App.tsx
- * Root component. Loads the overview, data-source, trend and crime data,
- * keeps track of which boroughs are selected, and renders the picker,
- * freshness boxes, one card per borough, the trend chart and the crime breakdown.
+ * Root component. Loads all data once, keeps the selected boroughs,
+ * and renders the header, the page for the current URL, and the footer.
  */
 
 import { useEffect, useState } from "react";
-import type { BoroughOverview } from "./types/overview";
-import OverviewCard from "./components/OverviewCard";
-import SiteHeader from "./components/SiteHeader";
-import BoroughPicker from "./components/BoroughPicker";
+import { Route, Routes } from "react-router-dom";
 import {
+  fetchCrime,
   fetchOverview,
+  fetchRates,
   fetchSources,
   fetchTrends,
-  fetchCrime,
-  fetchRates,
 } from "./api/client";
-import type { SourceStatus } from "./types/sources";
-import FreshnessPills from "./components/FreshnessPills";
-import type { TrendSeries } from "./types/trends";
-import TrendChart from "./components/TrendChart";
-import type { CrimeBreakdown } from "./types/crime";
-import CrimeCategories from "./components/CrimeCategories";
-import RentBuyCalculator from "./components/RentBuyCalculator";
+import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
+import ComparePage from "./pages/ComparePage";
+import DataStatusPage from "./pages/DataStatusPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import type { BoroughOverview } from "./types/overview";
+import type { SourceStatus } from "./types/sources";
+import type { TrendSeries } from "./types/trends";
+import type { CrimeBreakdown } from "./types/crime";
 import type { MortgageRate } from "./types/rates";
-
-// Keep in sync with --b0, --b1, --b2 in index.css
-const COLOURS = ["#2b5fd9", "#d4570f", "#13866b"];
 
 export default function App() {
   const [data, setData] = useState<BoroughOverview[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [selected, setSelected] = useState<string[]>([
-    "E09000012",
-    "E09000007",
-  ]); // ← start with Hackney + Camden
-  const shown = selected.flatMap(
-    (code) => data.find((b) => b.code === code) ?? [],
-  );
   const [sources, setSources] = useState<SourceStatus[]>([]);
   const [trends, setTrends] = useState<TrendSeries[]>([]);
   const [crime, setCrime] = useState<CrimeBreakdown[]>([]);
   const [rates, setRates] = useState<MortgageRate[]>([]);
+  const [selected, setSelected] = useState<string[]>([
+    "E09000012",
+    "E09000007",
+  ]);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -72,29 +63,27 @@ export default function App() {
         {isLoading && <p>Loading…</p>}
         {error && <p>Error: {error}</p>}
         {!isLoading && !error && (
-          <>
-            <h1>Compare London boroughs</h1>
-            <BoroughPicker
-              options={data}
-              selected={selected}
-              colours={COLOURS}
-              onChange={setSelected}
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <ComparePage
+                  data={data}
+                  sources={sources}
+                  trends={trends}
+                  crime={crime}
+                  rates={rates}
+                  selected={selected}
+                  onSelectedChange={setSelected}
+                />
+              }
             />
-            <FreshnessPills sources={sources} />
-            <h2>At a glance</h2>
-            <div className="card-grid">
-              {shown.map((b, i) => (
-                <OverviewCard key={b.code} borough={b} colour={COLOURS[i]} />
-              ))}
-            </div>
-            <TrendChart boroughs={shown} series={trends} colours={COLOURS} />
-            <CrimeCategories boroughs={shown} crime={crime} colours={COLOURS} />
-            <RentBuyCalculator
-              boroughs={data}
-              defaultCode={selected[0]}
-              rates={rates}
+            <Route
+              path="/status"
+              element={<DataStatusPage sources={sources} />}
             />
-          </>
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
         )}
       </main>
       <SiteFooter />
