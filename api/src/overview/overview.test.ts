@@ -16,8 +16,12 @@ const hackney: OverviewDbRow = {
   population: 259200,
   price_month: "2026-09",
   average_price: "630415.00",
-  annual_change_pct: "-3.20",
+  price_change_pct: "-3.20",
   price_published: "2026-11-18",
+  rent_month: "2026-10",
+  average_rent: 2680,
+  rent_change_pct: "4.377068",
+  rent_published: "2026-11-18",
 };
 
 const noData: OverviewDbRow = {
@@ -26,8 +30,12 @@ const noData: OverviewDbRow = {
   name: "Camden",
   price_month: null,
   average_price: null,
-  annual_change_pct: null,
+  price_change_pct: null,
   price_published: null,
+  rent_month: null,
+  average_rent: null,
+  rent_change_pct: null,
+  rent_published: null,
 };
 
 function dbReturning(rows: OverviewDbRow[]): Db {
@@ -49,13 +57,21 @@ describe("toOverview", () => {
   });
 
   it("keeps a missing annual change as null, not 0", () => {
-    expect(toOverview([{ ...hackney, annual_change_pct: null }])[0].averagePrice?.annualChange).toBeNull();
+    expect(toOverview([{ ...hackney, price_change_pct: null }])[0].averagePrice?.annualChange).toBeNull();
   });
 
-  it("returns null for rent and crime until those sources are ingested", () => {
-    const [b] = toOverview([hackney]);
-    expect(b.averageRent).toBeNull();
-    expect(b.crimePer1000).toBeNull();
+  it("maps rent the same way as price", () => {
+    expect(toOverview([hackney])[0].averageRent).toEqual({
+      value: 2680,
+      annualChange: 0.04377068,
+      period: "2026-10",
+      publishedAt: "2026-11-18",
+    });
+  });
+
+  it("returns null for crime until that source is ingested", () => {
+    expect(toOverview([hackney])[0].crimePer1000).toBeNull();
+    expect(toOverview([noData])[0].averageRent).toBeNull();
   });
 });
 

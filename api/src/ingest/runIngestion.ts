@@ -43,9 +43,9 @@ async function startRelease(pool: Pool, sourceId: string, version: string): Prom
   return Number(inserted.rows[0].id);
 }
 
-export async function runIngestion<T extends { dataTo: string }>(
+export async function runIngestion<T extends { dataTo: string }, Raw>(
   pool: Pool,
-  source: DataSource<T>,
+  source: DataSource<T, Raw>,
 ): Promise<IngestionResult> {
   const lockKey = `ingest:${source.id}`;
   const lockClient = await pool.connect();
@@ -66,7 +66,7 @@ export async function runIngestion<T extends { dataTo: string }>(
       try {
         const raw = await source.download(release);
         const areas = await pool.query<{ gss_code: string }>("SELECT gss_code FROM areas");
-        const parsed = source.parse(raw, { boroughCodes: new Set(areas.rows.map((a) => a.gss_code)) });
+        const parsed = await source.parse(raw, { boroughCodes: new Set(areas.rows.map((a) => a.gss_code)) });
 
         const client = await pool.connect();
         try {

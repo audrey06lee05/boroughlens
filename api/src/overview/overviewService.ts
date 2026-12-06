@@ -23,13 +23,18 @@ export type BoroughOverview = {
   averagePrice: Metric | null;
 };
 
-function priceMetric(row: OverviewDbRow): Metric | null {
-  if (row.average_price === null || row.price_month === null || row.price_published === null) return null;
+function metric(
+  value: string | number | null,
+  changePct: string | null,
+  period: string | null,
+  publishedAt: string | null,
+): Metric | null {
+  if (value === null || period === null || publishedAt === null) return null;
   return {
-    value: Number(row.average_price),
-    annualChange: row.annual_change_pct === null ? null : Number(row.annual_change_pct) / 100,
-    period: row.price_month,
-    publishedAt: row.price_published,
+    value: Number(value),
+    annualChange: changePct === null ? null : Number((Number(changePct) / 100).toFixed(8)),
+    period,
+    publishedAt,
   };
 }
 
@@ -39,7 +44,7 @@ export function toOverview(rows: OverviewDbRow[]): BoroughOverview[] {
     name: row.name,
     population: row.population,
     crimePer1000: null,
-    averageRent: null,
-    averagePrice: priceMetric(row),
+    averageRent: metric(row.average_rent, row.rent_change_pct, row.rent_month, row.rent_published),
+    averagePrice: metric(row.average_price, row.price_change_pct, row.price_month, row.price_published),
   }));
 }
