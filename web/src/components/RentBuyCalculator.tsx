@@ -5,13 +5,17 @@
  * All maths comes from @boroughlens/shared.
  */
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { compareRentVsBuy, loanToValue, ltvBand } from "@boroughlens/shared";
 import type { RentVsBuyInput, RentVsBuyResult } from "@boroughlens/shared";
 import type { BoroughOverview } from "../types/overview";
 import type { MortgageRate } from "../types/rates";
+import { SavedCalcSchema } from "../types/calculator";
+import { loadJSON, saveJSON } from "../utils/storage";
 import { formatGBP, formatPeriod } from "../utils/format";
 import "./RentBuyCalculator.css";
+
+const STORAGE_KEY = "boroughlens:calc:v1";
 
 type Props = {
   boroughs: BoroughOverview[];
@@ -75,13 +79,24 @@ export default function RentBuyCalculator({
   defaultCode,
   rates,
 }: Props) {
+  const [saved] = useState(() => {
+    const s = loadJSON(STORAGE_KEY, SavedCalcSchema);
+    return s && boroughs.some((b) => b.code === s.code) ? s : null;
+  });
   const startBorough =
     boroughs.find((b) => b.code === defaultCode) ?? boroughs[0];
-  const [code, setCode] = useState(startBorough.code);
-  const [inputs, setInputs] = useState<RentVsBuyInput>(() =>
-    defaultsFor(startBorough),
+  const [code, setCode] = useState(saved?.code ?? startBorough.code);
+  const [inputs, setInputs] = useState<RentVsBuyInput>(
+    () => saved?.inputs ?? defaultsFor(startBorough),
   );
-  const [overrideRate, setOverrideRate] = useState(false);
+  const [overrideRate, setOverrideRate] = useState(
+    saved?.overrideRate ?? false,
+  );
+
+  useEffect(() => {
+    saveJSON(STORAGE_KEY, { code, inputs, overrideRate });
+  }, [code, inputs, overrideRate]);
+
   const borough = boroughs.find((b) => b.code === code) ?? startBorough;
 
   function update<K extends keyof RentVsBuyInput>(
