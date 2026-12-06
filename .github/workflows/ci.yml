@@ -1,0 +1,75 @@
+# ci.yml
+# Runs on every push to main and every pull request: lint, type-check and build
+# the frontend, run all unit tests, then migrate, seed and smoke-test the API
+# against a real Postgres. Migrate and seed run twice to prove they're idempotent.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: boroughlens
+          POSTGRES_PASSWORD: boroughlens
+          POSTGRES_DB: boroughlens
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U boroughlens"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create .env for CI
+        run: echo "DATABASE_URL=postgres://boroughlens:boroughlens@localhost:5432/boroughlens" > .env
+
+      - name: Lint frontend
+        run: npm run lint --workspace web
+
+      - name: Type-check and build frontend
+        run: npm run build --workspace web
+
+      - name: Type-check API
+        run: npx tsc --noEmit -p api
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Migrate and seed (twice, to prove idempotency)
+        run: |
+          npm run migrate --workspace api
+          npm run migrate --workspace api
+          npm run seed --workspace api
+          npm run seed --workspace api
+
+      - name: API smoke test
+        run: |
+          npm run start --workspace api &
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:3001/api/health && break
+            sleep 1
+          done
+          curl -fs http://localhost:3001/api/health | grep -q '"ok"'
+          curl -fs http://localhost:3001/api/overview \
+            | node -e 'const b=JSON.parse(require("fs").readFileSync(0,"utf8")); if (b.length !== 32) { console.error("expected 32 boroughs, got", b.length); process.exit(1) } console.log("overview OK: 32 boroughs")'
+          curl -fs http://localhost:3001/api/sources | grep -q '"crime"'

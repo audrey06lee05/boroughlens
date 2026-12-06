@@ -1,14 +1,16 @@
 {
   "name": "boroughlens",
   "version": "1.0.0",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm test --workspace shared && npm test --workspace api",
+    "lint": "npm run lint --workspace web",
+    "dev:api": "npm run dev --workspace api",
+    "dev:web": "npm run dev --workspace web"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
+  "description": "Compare London boroughs on crime, rent, house prices and a rent-vs-buy estimate, using official UK open data.",
   "private": true,
   "workspaces": [
     "web",
