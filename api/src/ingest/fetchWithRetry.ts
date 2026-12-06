@@ -2,6 +2,7 @@
  * fetchWithRetry.ts
  * fetch() with a timeout, a User-Agent, and retries with exponential backoff and
  * jitter for network errors, 5xx and 429. Other HTTP errors (like 404) fail at once.
+ * Callers can change which statuses are retried with retryOn.
  */
 
 export class HttpError extends Error {
@@ -21,6 +22,7 @@ type Options = {
   headers?: Record<string, string>;
   fetchFn?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  retryOn?: (status: number) => boolean;
 };
 
 export const USER_AGENT =
@@ -29,10 +31,7 @@ export const USER_AGENT =
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function isRetryable(err: unknown): boolean {
-  if (err instanceof HttpError) return err.status === 429 || err.status >= 500;
-  return true;
-}
+export const defaultRetryOn = (status: number) => status === 429 || status >= 500;
 
 export async function fetchWithRetry(
   url: string,
@@ -46,6 +45,7 @@ export async function fetchWithRetry(
     headers = {},
     fetchFn = fetch,
     sleep = defaultSleep,
+    retryOn = defaultRetryOn,
   } = options;
 
   for (let attempt = 0; ; attempt++) {
@@ -58,7 +58,8 @@ export async function fetchWithRetry(
       if (!res.ok) throw new HttpError(res.status, url);
       return res;
     } catch (err) {
-      if (attempt >= retries || !isRetryable(err)) throw err;
+      const retryable = err instanceof HttpError ? retryOn(err.status) : true;
+      if (attempt >= retries || !retryable) throw err;
       const delay = baseDelayMs * 2 ** attempt * (0.5 + Math.random() / 2);
       console.warn(
         `Request failed (${(err as Error).message}); retry ${attempt + 1}/${retries} in ${Math.round(delay)}ms`,

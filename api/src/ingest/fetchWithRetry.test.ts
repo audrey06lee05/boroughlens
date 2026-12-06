@@ -83,3 +83,13 @@ describe("fetchWithRetry headers", () => {
     expect((init[1].headers as Record<string, string>)["User-Agent"]).toContain("BoroughLens");
   });
 });
+
+describe("fetchWithRetry retryOn", () => {
+  it("lets the caller stop retrying a status", async () => {
+    const fetchFn = fakeFetch([503, 200]);
+    await expect(
+      fetchWithRetry("https://x", { fetchFn, sleep: noSleep, retryOn: (s) => s === 429 }),
+    ).rejects.toThrow(/HTTP 503/);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});
