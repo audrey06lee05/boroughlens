@@ -9,12 +9,14 @@ import { useState } from "react";
 import { compareRentVsBuy, loanToValue, ltvBand } from "@boroughlens/shared";
 import type { RentVsBuyInput, RentVsBuyResult } from "@boroughlens/shared";
 import type { BoroughOverview } from "../types/overview";
-import { formatGBP } from "../utils/format";
+import type { MortgageRate } from "../types/rates";
+import { formatGBP, formatPeriod } from "../utils/format";
 import "./RentBuyCalculator.css";
 
 type Props = {
   boroughs: BoroughOverview[];
   defaultCode: string;
+  rates: MortgageRate[];
 };
 
 function defaultsFor(b: BoroughOverview): RentVsBuyInput {
@@ -38,12 +40,14 @@ function NumberField({
   onChange,
   step = 1,
   hint,
+  disabled = false,
 }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   step?: number;
   hint?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className="field">
@@ -55,6 +59,7 @@ function NumberField({
         type="number"
         value={value}
         step={step}
+        disabled={disabled}
         onChange={(e) =>
           onChange(
             Number.isNaN(e.target.valueAsNumber) ? 0 : e.target.valueAsNumber,
@@ -65,13 +70,18 @@ function NumberField({
   );
 }
 
-export default function RentBuyCalculator({ boroughs, defaultCode }: Props) {
+export default function RentBuyCalculator({
+  boroughs,
+  defaultCode,
+  rates,
+}: Props) {
   const startBorough =
     boroughs.find((b) => b.code === defaultCode) ?? boroughs[0];
   const [code, setCode] = useState(startBorough.code);
   const [inputs, setInputs] = useState<RentVsBuyInput>(() =>
     defaultsFor(startBorough),
   );
+  const [overrideRate, setOverrideRate] = useState(false);
   const borough = boroughs.find((b) => b.code === code) ?? startBorough;
 
   function update<K extends keyof RentVsBuyInput>(
@@ -89,18 +99,23 @@ export default function RentBuyCalculator({ boroughs, defaultCode }: Props) {
     setInputs(defaultsFor(b));
   }
 
-  let result: RentVsBuyResult | null = null;
-  let error: string | null = null;
-  try {
-    result = compareRentVsBuy(inputs);
-  } catch (e) {
-    error = e instanceof Error ? e.message : String(e);
-  }
-
   const validDeposit =
     inputs.price > 0 && inputs.deposit >= 0 && inputs.deposit <= inputs.price;
   const ltv = validDeposit ? loanToValue(inputs.price, inputs.deposit) : null;
   const band = ltv === null ? null : ltvBand(ltv);
+  const bandRate =
+    band === null ? undefined : rates.find((r) => r.ltvBand === band);
+  const usingBoE = !overrideRate && bandRate !== undefined;
+  const effectiveRate = usingBoE ? bandRate.ratePct : inputs.annualRatePct;
+
+  let result: RentVsBuyResult | null = null;
+  let error: string | null = null;
+  try {
+    result = compareRentVsBuy({ ...inputs, annualRatePct: effectiveRate });
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+  }
+
   const max = result ? Math.max(result.rentCost, result.buyCost, 1) : 1;
 
   return (
@@ -153,13 +168,27 @@ export default function RentBuyCalculator({ boroughs, defaultCode }: Props) {
               ltv === null
                 ? "check deposit"
                 : band === null
-                  ? `LTV ${ltv.toFixed(0)}%: no standard product`
-                  : `LTV ${ltv.toFixed(0)}% → ${band}% band`
+                  ? `LTV ${ltv.toFixed(0)}%: no standard product, enter your own rate`
+                  : usingBoE
+                    ? `BoE avg for ${band}% LTV · ${formatPeriod(bandRate.period)}`
+                    : `LTV ${ltv.toFixed(0)}% · using your rate`
             }
-            value={inputs.annualRatePct}
+            value={effectiveRate}
             step={0.05}
+            disabled={usingBoE}
             onChange={(v) => update("annualRatePct", v)}
           />
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={overrideRate}
+              onChange={(e) => {
+                if (e.target.checked) update("annualRatePct", effectiveRate);
+                setOverrideRate(e.target.checked);
+              }}
+            />
+            Override the BoE rate
+          </label>
           <NumberField
             label="Monthly rent"
             hint="default: borough average"
@@ -191,7 +220,10 @@ export default function RentBuyCalculator({ boroughs, defaultCode }: Props) {
           <button
             type="button"
             className="reset"
-            onClick={() => setInputs(defaultsFor(borough))}
+            onClick={() => {
+              setInputs(defaultsFor(borough));
+              setOverrideRate(false);
+            }}
           >
             Reset to data defaults
           </button>

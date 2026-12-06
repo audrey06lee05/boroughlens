@@ -1,0 +1,7 @@
+[
+  { "ltvBand": 60, "ratePct": 4.05, "period": "2026-07" },
+  { "ltvBand": 75, "ratePct": 4.25, "period": "2026-07" },
+  { "ltvBand": 85, "ratePct": 4.55, "period": "2026-07" },
+  { "ltvBand": 90, "ratePct": 4.8, "period": "2026-07" },
+  { "ltvBand": 95, "ratePct": 5.15, "period": "2026-07" }
+]

@@ -12,6 +12,8 @@ import { TrendsResponseSchema } from "../types/trends";
 import type { TrendSeries } from "../types/trends";
 import { CrimeResponseSchema } from "../types/crime";
 import type { CrimeBreakdown } from "../types/crime";
+import { RatesResponseSchema } from "../types/rates";
+import type { MortgageRate } from "../types/rates";
 
 export async function fetchOverview(): Promise<BoroughOverview[]> {
   const res = await fetch("/mocks/overview.json");
@@ -35,4 +37,10 @@ export async function fetchCrime(): Promise<CrimeBreakdown[]> {
   const res = await fetch("/mocks/crime.json");
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return CrimeResponseSchema.parse(await res.json());
+}
+
+export async function fetchRates(): Promise<MortgageRate[]> {
+  const res = await fetch("/mocks/rates.json");
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return RatesResponseSchema.parse(await res.json());
 }
