@@ -6,3 +6,5 @@
 
 export * from "./mortgage";
 export * from "./stampDuty";
+export * from "./ltv";
+export * from "./rentVsBuy";
