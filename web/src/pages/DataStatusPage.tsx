@@ -28,7 +28,7 @@ export default function DataStatusPage({ sources }: Props) {
               <tr>
                 <th>Source</th>
                 <th>Data to</th>
-                <th>Published</th>
+                <th>Updated</th>
                 <th>Last import</th>
                 <th>Status</th>
               </tr>
@@ -37,14 +37,20 @@ export default function DataStatusPage({ sources }: Props) {
               {sources.map((s) => (
                 <tr key={s.id}>
                   <td>{s.label}</td>
-                  <td>{formatPeriod(s.dataTo)}</td>
-                  <td>{formatDay(s.publishedAt)}</td>
+                  <td>{s.dataTo ? formatPeriod(s.dataTo) : "—"}</td>
+                  <td>{s.publishedAt ? formatDay(s.publishedAt) : "—"}</td>
                   <td>
                     {s.lastImportFailedAt
                       ? `Failed ${formatDay(s.lastImportFailedAt)}`
                       : "OK"}
                   </td>
-                  <td>{isStale(s.dataTo) ? "⚠ Stale" : "Up to date"}</td>
+                  <td>
+                    {s.dataTo === null
+                      ? "Not available"
+                      : isStale(s.dataTo)
+                        ? "⚠ Stale"
+                        : "Up to date"}
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -10,8 +10,8 @@ import { z } from "zod";
 export const SourceStatusSchema = z.object({
   id: z.enum(["crime", "rent", "price", "rates"]),
   label: z.string(),
-  dataTo: z.string(),
-  publishedAt: z.string(),
+  dataTo: z.string().nullable(),
+  publishedAt: z.string().nullable(),
   lastImportFailedAt: z.string().nullable(),
 });
 

@@ -22,7 +22,7 @@ export async function fetchOverview(): Promise<BoroughOverview[]> {
 }
 
 export async function fetchSources(): Promise<SourceStatus[]> {
-  const res = await fetch("/mocks/sources.json");
+  const res = await fetch("/api/sources");
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return SourcesResponseSchema.parse(await res.json());
 }

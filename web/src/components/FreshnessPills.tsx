@@ -20,18 +20,29 @@ export default function FreshnessPills({ sources }: Props) {
       </p>
       <div className="pills">
         {sources.map((s) => {
-          const stale = isStale(s.dataTo);
+          const status =
+            s.dataTo === null ? "missing" : isStale(s.dataTo) ? "stale" : "ok";
           return (
-            <div key={s.id} className={`pill ${stale ? "stale" : "ok"}`}>
+            <div key={s.id} className={`pill ${status}`}>
               <strong>{s.label}</strong>
-              <div>Data to {formatPeriod(s.dataTo)}</div>
+              <div>
+                {s.dataTo === null
+                  ? "No data imported yet"
+                  : `Data to ${formatPeriod(s.dataTo)}`}
+              </div>
               <div className="pill-hint">
                 {s.lastImportFailedAt
-                  ? `Last import failed ${formatDay(s.lastImportFailedAt)}, showing previous release`
-                  : `Published ${formatDay(s.publishedAt)}`}
+                  ? `Last import failed ${formatDay(s.lastImportFailedAt)}${s.dataTo ? ", showing previous release" : ""}`
+                  : s.publishedAt
+                    ? `Updated ${formatDay(s.publishedAt)}`
+                    : "Not imported yet"}
               </div>
               <span className="pill-status">
-                {stale ? "⚠ Stale" : "Up to date"}
+                {status === "missing"
+                  ? "Not available"
+                  : status === "stale"
+                    ? "⚠ Stale"
+                    : "Up to date"}
               </span>
             </div>
           );
