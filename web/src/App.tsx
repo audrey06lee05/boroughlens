@@ -22,6 +22,7 @@ import type { TrendSeries } from "./types/trends";
 import TrendChart from "./components/TrendChart";
 import type { CrimeBreakdown } from "./types/crime";
 import CrimeCategories from "./components/CrimeCategories";
+import RentBuyCalculator from "./components/RentBuyCalculator";
 
 // Keep in sync with --b0, --b1, --b2 in index.css
 const COLOURS = ["#2b5fd9", "#d4570f", "#13866b"];
@@ -77,6 +78,7 @@ export default function App() {
             </div>
             <TrendChart boroughs={shown} series={trends} colours={COLOURS} />
             <CrimeCategories boroughs={shown} crime={crime} colours={COLOURS} />
+            <RentBuyCalculator boroughs={data} defaultCode={selected[0]} />
           </>
         )}
       </main>
