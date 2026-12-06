@@ -93,3 +93,23 @@ describe("fetchWithRetry retryOn", () => {
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("fetchWithRetry rate limiting", () => {
+  it("waits at least as long as the server's Retry-After header", async () => {
+    let call = 0;
+    const fetchFn = (async () =>
+      call++ === 0
+        ? new Response("slow down", { status: 429, headers: { "Retry-After": "7" } })
+        : new Response("ok")) as unknown as typeof fetch;
+    const waits: number[] = [];
+    await fetchWithRetry("https://x", { fetchFn, baseDelayMs: 10, sleep: async (ms) => void waits.push(ms) });
+    expect(waits[0]).toBe(7000);
+  });
+
+  it("runs beforeAttempt before every attempt, including retries", async () => {
+    let tokens = 0;
+    const fetchFn = fakeFetch([429, 500, 200]);
+    await fetchWithRetry("https://x", { fetchFn, sleep: noSleep, beforeAttempt: async () => void tokens++ });
+    expect(tokens).toBe(3);
+  });
+});

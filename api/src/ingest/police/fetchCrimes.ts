@@ -8,7 +8,6 @@
 import { z } from "zod";
 import { HttpError } from "../fetchWithRetry";
 import { splitInFour, toPolyParam, type Polygon } from "./geometry";
-import type { RateLimiter } from "./rateLimiter";
 
 export const API_BASE = "https://data.police.uk/api";
 export const MAX_SPLIT_DEPTH = 4;
@@ -23,7 +22,6 @@ export type StreetCrime = z.infer<typeof CrimeSchema>;
 
 export type CrimeFetcher = {
   getJson(url: string): Promise<unknown>;
-  limiter: RateLimiter;
 };
 
 export function crimesUrl(polygon: Polygon, month: string): string {
@@ -36,7 +34,6 @@ export async function fetchCrimesInArea(
   fetcher: CrimeFetcher,
   depth = 0,
 ): Promise<StreetCrime[]> {
-  await fetcher.limiter.take();
   try {
     return z.array(CrimeSchema).parse(await fetcher.getJson(crimesUrl(polygon, month)));
   } catch (err) {

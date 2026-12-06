@@ -15,7 +15,6 @@ import { createRateLimiter } from "./rateLimiter";
 import { countByCategory, fetchCrimesInArea, MAX_SPLIT_DEPTH, type StreetCrime } from "./fetchCrimes";
 
 const square: Polygon = [[[0, 51], [1, 51], [1, 52], [0, 52], [0, 51]]];
-const noLimit = { take: async () => {} };
 
 function crime(id: number, category = "burglary", persistent_id = `p${id}`): StreetCrime {
   return { id, persistent_id, category, month: "2026-09" };
@@ -85,7 +84,7 @@ describe("rate limiter", () => {
 describe("fetchCrimesInArea", () => {
   it("returns the crimes when the area is small enough", async () => {
     const getJson = async () => [crime(1), crime(2)];
-    expect(await fetchCrimesInArea(square, "2026-09", { getJson, limiter: noLimit })).toHaveLength(2);
+    expect(await fetchCrimesInArea(square, "2026-09", { getJson })).toHaveLength(2);
   });
 
   it("splits the area on 503 and combines the pieces", async () => {
@@ -96,7 +95,7 @@ describe("fetchCrimesInArea", () => {
       if (urls.length === 1) throw new HttpError(503, url);
       return [crime(next++)];
     };
-    const crimes = await fetchCrimesInArea(square, "2026-09", { getJson, limiter: noLimit });
+    const crimes = await fetchCrimesInArea(square, "2026-09", { getJson });
     expect(urls).toHaveLength(5);
     expect(crimes).toHaveLength(4);
     expect(urls[0]).toContain("date=2026-09");
@@ -106,7 +105,7 @@ describe("fetchCrimesInArea", () => {
     const getJson = async (url: string) => {
       throw new HttpError(503, url);
     };
-    await expect(fetchCrimesInArea(square, "2026-09", { getJson, limiter: noLimit })).rejects.toThrow(
+    await expect(fetchCrimesInArea(square, "2026-09", { getJson })).rejects.toThrow(
       new RegExp(`after ${MAX_SPLIT_DEPTH} splits`),
     );
   });
@@ -117,13 +116,13 @@ describe("fetchCrimesInArea", () => {
       calls++;
       throw new HttpError(500, url);
     };
-    await expect(fetchCrimesInArea(square, "2026-09", { getJson, limiter: noLimit })).rejects.toThrow(/HTTP 500/);
+    await expect(fetchCrimesInArea(square, "2026-09", { getJson })).rejects.toThrow(/HTTP 500/);
     expect(calls).toBe(1);
   });
 
   it("rejects a response that isn't a list of crimes", async () => {
     const getJson = async () => ({ error: "nope" });
-    await expect(fetchCrimesInArea(square, "2026-09", { getJson, limiter: noLimit })).rejects.toThrow();
+    await expect(fetchCrimesInArea(square, "2026-09", { getJson })).rejects.toThrow();
   });
 });
 

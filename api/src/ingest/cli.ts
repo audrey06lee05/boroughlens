@@ -1,7 +1,7 @@
 /**
  * cli.ts
  * Command-line entry point to run one ingestion by hand.
- * Usage: npm run ingest --workspace api -- price | rates | rent
+ * Usage: npm run ingest --workspace api -- price | rates | rent | crime
  */
 
 import { pool } from "../db/pool";
@@ -9,11 +9,13 @@ import { runIngestion, type IngestionResult } from "./runIngestion";
 import { createHpiSource } from "./hpi/hpiSource";
 import { createBoeSource } from "./boe/boeSource";
 import { createOnsRentsSource } from "./ons/onsSource";
+import { createPoliceSource } from "./police/policeSource";
 
 const RUNNERS: Record<string, () => Promise<IngestionResult>> = {
   price: () => runIngestion(pool, createHpiSource()),
   rates: () => runIngestion(pool, createBoeSource()),
   rent: () => runIngestion(pool, createOnsRentsSource()),
+  crime: () => runIngestion(pool, createPoliceSource()),
 };
 
 async function main() {

@@ -24,8 +24,10 @@ async function startRelease(pool: Pool, sourceId: string, version: string): Prom
   );
   const existing = rows[0];
 
-  if (existing && existing.status !== "failed") return null;
+  if (existing && (existing.status === "active" || existing.status === "superseded")) return null;
 
+  // failed, or pending left behind by a crashed run: we hold this source's lock,
+  // so no other run can be using it. Reset it and try again.
   if (existing) {
     await pool.query(
       `UPDATE source_releases
