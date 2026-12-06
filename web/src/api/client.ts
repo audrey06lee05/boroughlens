@@ -40,7 +40,7 @@ export async function fetchCrime(): Promise<CrimeBreakdown[]> {
 }
 
 export async function fetchRates(): Promise<MortgageRate[]> {
-  const res = await fetch("/mocks/rates.json");
+  const res = await fetch("/api/rates");
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return RatesResponseSchema.parse(await res.json());
 }

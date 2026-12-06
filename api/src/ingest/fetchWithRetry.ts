@@ -1,7 +1,7 @@
 /**
  * fetchWithRetry.ts
- * fetch() with a timeout, and retries with exponential backoff and jitter
- * for network errors, 5xx and 429. Other HTTP errors (like 404) fail at once.
+ * fetch() with a timeout, a User-Agent, and retries with exponential backoff and
+ * jitter for network errors, 5xx and 429. Other HTTP errors (like 404) fail at once.
  */
 
 export class HttpError extends Error {
@@ -18,9 +18,13 @@ type Options = {
   baseDelayMs?: number;
   timeoutMs?: number;
   method?: "GET" | "HEAD";
+  headers?: Record<string, string>;
   fetchFn?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
 };
+
+export const USER_AGENT =
+  "Mozilla/5.0 (compatible; BoroughLens/1.0; +https://github.com/audrey06lee05/boroughlens)";
 
 const defaultSleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -39,6 +43,7 @@ export async function fetchWithRetry(
     baseDelayMs = 1000,
     timeoutMs = 30_000,
     method = "GET",
+    headers = {},
     fetchFn = fetch,
     sleep = defaultSleep,
   } = options;
@@ -47,6 +52,7 @@ export async function fetchWithRetry(
     try {
       const res = await fetchFn(url, {
         method,
+        headers: { "User-Agent": USER_AGENT, ...headers },
         signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) throw new HttpError(res.status, url);

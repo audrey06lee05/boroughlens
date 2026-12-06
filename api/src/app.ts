@@ -8,6 +8,7 @@ import express, { type ErrorRequestHandler } from "express";
 import type { Pool } from "pg";
 import { overviewRoutes } from "./overview/overviewRoutes";
 import { sourcesRoutes } from "./sources/sourcesRoutes";
+import { ratesRoutes } from "./rates/ratesRoutes";
 
 export type Db = Pick<Pool, "query">;
 
@@ -27,6 +28,7 @@ export function createApp(db: Db) {
 
   app.use("/api", overviewRoutes(db));
   app.use("/api", sourcesRoutes(db));
+  app.use("/api", ratesRoutes(db));
 
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Not found" });

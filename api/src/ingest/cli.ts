@@ -1,28 +1,28 @@
 /**
  * cli.ts
  * Command-line entry point to run one ingestion by hand.
- * Usage: npm run ingest --workspace api -- price
+ * Usage: npm run ingest --workspace api -- price | rates
  */
 
 import { pool } from "../db/pool";
-import { runIngestion } from "./runIngestion";
+import { runIngestion, type IngestionResult } from "./runIngestion";
 import { createHpiSource } from "./hpi/hpiSource";
+import { createBoeSource } from "./boe/boeSource";
 
-const SOURCES = {
-  price: createHpiSource,
+const RUNNERS: Record<string, () => Promise<IngestionResult>> = {
+  price: () => runIngestion(pool, createHpiSource()),
+  rates: () => runIngestion(pool, createBoeSource()),
 };
 
 async function main() {
   const id = process.argv[2];
-  if (!id || !(id in SOURCES)) {
-    console.error(
-      `Usage: npm run ingest --workspace api -- <source>\nSources: ${Object.keys(SOURCES).join(", ")}`,
-    );
+  const run = id ? RUNNERS[id] : undefined;
+  if (!run) {
+    console.error(`Usage: npm run ingest --workspace api -- <source>\nSources: ${Object.keys(RUNNERS).join(", ")}`);
     process.exitCode = 2;
     return;
   }
-  const source = SOURCES[id as keyof typeof SOURCES]();
-  const result = await runIngestion(pool, source);
+  const result = await run();
   console.log(JSON.stringify(result, null, 2));
   if (result.status === "failed") process.exitCode = 1;
 }

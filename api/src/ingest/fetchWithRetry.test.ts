@@ -2,7 +2,7 @@
  * fetchWithRetry.test.ts
  * Tests retry behaviour with a fake fetch and no real waiting: success,
  * retrying 5xx/429/network errors, not retrying 404, the retry limit,
- * and growing delays.
+ * growing delays, and the User-Agent header.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -72,5 +72,14 @@ describe("fetchWithRetry", () => {
     expect(waits[0]).toBeLessThanOrEqual(100);
     expect(waits[2]).toBeGreaterThanOrEqual(200);
     expect(waits[2]).toBeLessThanOrEqual(400);
+  });
+});
+
+describe("fetchWithRetry headers", () => {
+  it("identifies itself with a User-Agent", async () => {
+    const fetchFn = fakeFetch([200]);
+    await fetchWithRetry("https://x", { fetchFn, sleep: noSleep });
+    const init = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init[1].headers as Record<string, string>)["User-Agent"]).toContain("BoroughLens");
   });
 });
