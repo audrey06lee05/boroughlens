@@ -5,3 +5,4 @@
  */
 
 export * from "./mortgage";
+export * from "./stampDuty";
