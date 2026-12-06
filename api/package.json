@@ -6,7 +6,8 @@
   "scripts": {
     "migrate": "tsx --env-file=../.env src/db/migrate.ts",
     "seed": "tsx --env-file=../.env src/db/seedAreas.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ingest": "tsx --env-file=../.env src/ingest/cli.ts"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
