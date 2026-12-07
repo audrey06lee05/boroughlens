@@ -2,6 +2,8 @@
 
 ![CI](https://github.com/audrey06lee05/boroughlens/actions/workflows/ci.yml/badge.svg)
 
+🌐 **Live demo: [boroughlens.onrender.com](https://boroughlens.onrender.com)**
+
 ✨ Compare London boroughs side by side on crime, rent, house prices and a rent-vs-buy estimate, using official UK open data.
 
 Every number on screen comes from a named public source and shows how recent it is. A background ingestion pipeline pulls data from four government sources into PostgreSQL. Each import is all-or-nothing, safe to re-run, and polite to the upstream API. The API only ever reads from Postgres, so a slow or broken government website never slows down or breaks the site.
