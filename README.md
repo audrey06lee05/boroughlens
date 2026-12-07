@@ -8,7 +8,10 @@ Every number on screen comes from a named public source and shows how recent it 
 
 Built as a backend-focused project: a React + TypeScript frontend, a Node.js + Express + TypeScript API, and PostgreSQL, organised as an npm workspaces monorepo. The data layer is raw SQL with no ORM.
 
-<!-- Add a screenshot here: drag an image into this file while editing on GitHub -->
+https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
+
+
+
 
 ## 🗣️ Languages & Technologies
 
