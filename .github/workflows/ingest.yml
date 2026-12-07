@@ -1,0 +1,70 @@
+# ingest.yml
+# Keeps the production database up to date. Every Monday (and on demand from
+# the Actions tab) it applies any new migrations, re-seeds the boroughs, then
+# imports all four sources against the hosted database. Each source runs as its
+# own job, so one government site being down doesn't stop the other three.
+# Re-running is safe: a version that's already imported is skipped.
+# The keepalive job stops GitHub pausing this schedule after 60 days without
+# commits: re-enabling the workflow resets GitHub's inactivity timer.
+
+name: Ingest data
+
+on:
+  schedule:
+    - cron: "17 6 * * 1" # Mondays 06:17 UTC
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+# Never let two ingestion runs overlap.
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+permissions:
+  contents: read
+  actions: write # only so the keepalive job can re-enable this workflow
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations
+        run: npm run migrate --workspace api
+      - name: Seed boroughs
+        run: npm run seed --workspace api
+
+  ingest:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false # a failed source must not cancel the others
+      matrix:
+        source: [price, rates, rent, crime]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Ingest ${{ matrix.source }}
+        run: npm run ingest --workspace api -- ${{ matrix.source }}
+
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Re-enable this workflow (resets the 60-day inactivity timer)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/ingest.yml/enable"

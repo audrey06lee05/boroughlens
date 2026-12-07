@@ -1,7 +1,9 @@
 /**
  * client.ts
  * Functions the UI uses to get data from the BoroughLens API. Every response
- * is validated with Zod before the UI uses it.
+ * is validated with Zod before the UI uses it. waitForApi() polls the health
+ * check first, because the free hosted API sleeps when idle and takes up to
+ * about a minute to wake.
  */
 
 import { OverviewResponseSchema } from "../types/overview";
@@ -29,7 +31,7 @@ export async function fetchSources(): Promise<SourceStatus[]> {
 
 export async function fetchTrends(): Promise<TrendSeries[]> {
   const res = await fetch("/api/trends");
-  if (!res.ok) throw new Error(`Request fao;ed" ${res.status}`);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return TrendsResponseSchema.parse(await res.json());
 }
 
@@ -43,4 +45,23 @@ export async function fetchRates(): Promise<MortgageRate[]> {
   const res = await fetch("/api/rates");
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return RatesResponseSchema.parse(await res.json());
+}
+
+const WAKE_TIMEOUT_MS = 90_000;
+const WAKE_RETRY_MS = 3_000;
+
+export async function waitForApi(): Promise<void> {
+  const deadline = Date.now() + WAKE_TIMEOUT_MS;
+  while (true) {
+    try {
+      const res = await fetch("/api/health");
+      if (res.ok) return;
+    } catch {
+      // network error while the server starts up: try again
+    }
+    if (Date.now() > deadline) {
+      throw new Error("The server didn't respond. Please refresh to try again.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, WAKE_RETRY_MS));
+  }
 }

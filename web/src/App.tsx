@@ -1,7 +1,8 @@
 /**
  * App.tsx
- * Root component. Loads all data once, keeps the selected boroughs,
- * and renders the header, the page for the current URL, and the footer.
+ * Root component. Waits for the API to be awake, loads all data once, keeps
+ * the selected boroughs, and renders the header, the page for the current URL,
+ * and the footer.
  */
 
 import { useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import {
   fetchRates,
   fetchSources,
   fetchTrends,
+  waitForApi,
 } from "./api/client";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
@@ -36,15 +38,20 @@ export default function App() {
   ]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSlow, setIsSlow] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      fetchOverview(),
-      fetchSources(),
-      fetchTrends(),
-      fetchCrime(),
-      fetchRates(),
-    ])
+    const slowTimer = setTimeout(() => setIsSlow(true), 3000);
+    waitForApi()
+      .then(() =>
+        Promise.all([
+          fetchOverview(),
+          fetchSources(),
+          fetchTrends(),
+          fetchCrime(),
+          fetchRates(),
+        ]),
+      )
       .then(([overview, sourceList, trendList, crimeList, rateList]) => {
         setData(overview);
         setSources(sourceList);
@@ -53,14 +60,24 @@ export default function App() {
         setRates(rateList);
       })
       .catch((e) => setError(String(e)))
-      .finally(() => setIsLoading(false));
+      .finally(() => {
+        clearTimeout(slowTimer);
+        setIsLoading(false);
+      });
+    return () => clearTimeout(slowTimer);
   }, []);
 
   return (
     <>
       <SiteHeader />
       <main>
-        {isLoading && <p>Loading…</p>}
+        {isLoading && (
+          <p>
+            {isSlow
+              ? "Waking up the server… this can take up to a minute on the free hosting plan."
+              : "Loading…"}
+          </p>
+        )}
         {error && <p>Error: {error}</p>}
         {!isLoading && !error && (
           <Routes>

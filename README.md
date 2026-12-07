@@ -17,12 +17,13 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 
 - React 19 + TypeScript (Vite, React Router, Recharts)
 - Node.js, Express 5 and TypeScript
-- PostgreSQL 17 in Docker
+- PostgreSQL 17 (Docker locally, Neon in production)
 - `pg` (raw SQL, no ORM)
 - Zod for validation at every boundary
 - exceljs (streaming Excel parsing) and polygon-clipping (geometry)
 - Vitest for unit tests
-- GitHub Actions for CI, with a real Postgres service
+- GitHub Actions for CI and scheduled data imports
+- Render for hosting the API and frontend
 
 ## ⚜️ Key Features
 
@@ -70,6 +71,9 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 | `api/src/ingest/{hpi,ons,boe,police}/` | One adapter per source: find the latest version, download it, parse it |
 | `api/src/{overview,crime,trends,rates,sources}/` | One folder per endpoint, each split into routes → service → repository |
 | `api/src/app.ts` | Builds the Express app with the database passed in, so tests can use a fake |
+| `.github/workflows/ci.yml` | Lint, type-check, build, test and smoke-test on every push |
+| `.github/workflows/ingest.yml` | Weekly scheduled import of all four sources into the production database |
+| `render.yaml` | Render Blueprint for the API and the static frontend |
 
 ### Architecture Decisions
 
@@ -83,6 +87,7 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 - **Validate at every boundary**: parsers find columns by name, validate every row with Zod, and check the whole file (e.g. every borough present, no duplicates). The database repeats the important rules with `CHECK`, `UNIQUE` and foreign keys, and the frontend validates every API response with Zod.
 - **Missing data is `null`, never `0`**: a borough-month with zero crimes is treated as missing upstream data and fails the import, rather than showing a wrong "0 crimes".
 - **Streaming the ONS workbook**: the ~18 MB Excel file is read row by row, using ~250 MB of memory instead of ~975 MB loading it whole.
+- **Scheduled imports run as separate jobs**: the weekly GitHub Actions workflow applies migrations first, then imports each source in its own job, so one government site being down doesn't block the other three. A failed job emails me, and the site keeps serving the last good data. The workflow also re-enables itself on every run, so GitHub never pauses the schedule for inactivity.
 - **The API never calls government websites**: it only reads Postgres. Responses are cached for 5 minutes (`Cache-Control`), the health check returns 503 when the database is down, the server shuts down cleanly on `SIGTERM`, and errors never leak internal details to the client.
 
 ## 🔌 API Endpoints
@@ -98,7 +103,26 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 
 ## 🌐 Live Demo
 
-Not currently deployed. See **Running Locally** below.
+**https://boroughlens.onrender.com**
+
+Hosted on free plans, so the API sleeps when nobody has used it for 15 minutes. The first visit after that shows "Waking up the server…" for up to a minute, then everything loads normally.
+
+## 🚀 Deployment
+
+| Part | Where | Notes |
+|---|---|---|
+| Database | Neon (managed Postgres) | Free plan, no expiry |
+| API | Render web service | Redeploys on every push to `main` |
+| Frontend | Render static site | Forwards `/api/*` to the API, so there's one origin and no CORS |
+| Data imports | GitHub Actions (`ingest.yml`) | Every Monday, or on demand from the Actions tab |
+
+How it was set up:
+
+1. **Neon**: create a project (Postgres 17, a European region) and copy the **direct** connection string, not the pooled one. The import and migration code uses session-level advisory locks, which don't work through Neon's connection pooler. Remove `&channel_binding=require` from the end if it's there.
+2. **GitHub**: add that connection string as a repository secret called `DATABASE_URL` (Settings → Secrets and variables → Actions), then run the **Ingest data** workflow from the Actions tab to create the tables and load the data.
+3. **Render**: New → Blueprint → pick this repo. Render reads `render.yaml`, creates both services, and asks for `DATABASE_URL`.
+
+The frontend waits for `/api/health` before loading data, so a sleeping API shows a "waking up" message instead of an error.
 
 ## 🔧 Running Locally (for Development)
 
@@ -186,8 +210,8 @@ The **Data status** page shows each source's current version, the month its data
 
 ## 🚀 What I'd Do Next
 
-- Schedule ingestion (a cron job or Kubernetes CronJob) and alert when a source goes stale
+- Alert when a source goes stale (no new release for longer than its usual update gap)
 - Put the selected boroughs in the URL so comparisons can be shared
 - Store 24 months of crime to show year-on-year change
 - Clean up old superseded releases after a set time
-- Deploy (API + Postgres, static frontend)
+- Move the API to an always-on instance to remove the cold start

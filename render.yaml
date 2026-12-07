@@ -1,0 +1,39 @@
+# render.yaml
+# Render Blueprint: deploys the API and the frontend from this repo, and
+# redeploys both on every push to main. The database is hosted on Neon, so
+# DATABASE_URL is a secret you paste in when creating the Blueprint.
+#
+# The frontend forwards /api/* to the API, so the browser only ever talks to
+# one origin (no CORS), the same way Vite's proxy works locally.
+
+services:
+  - type: web
+    name: boroughlens-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev
+    startCommand: npm run start --workspace api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DATABASE_URL
+        sync: false # secret: Neon's direct connection string, entered in the dashboard
+
+  - type: web
+    name: boroughlens
+    runtime: static
+    buildCommand: npm ci --include=dev && npm run build --workspace web
+    staticPublishPath: web/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+    routes:
+      # Order matters: API requests first, then the SPA fallback.
+      - type: rewrite
+        source: /api/*
+        destination: https://boroughlens-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

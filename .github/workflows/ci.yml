@@ -13,6 +13,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # Passed as an environment variable, the same way Render and the ingest workflow do it
+      DATABASE_URL: postgres://boroughlens:boroughlens@localhost:5432/boroughlens
 
     services:
       postgres:
@@ -39,9 +42,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Create .env for CI
-        run: echo "DATABASE_URL=postgres://boroughlens:boroughlens@localhost:5432/boroughlens" > .env
 
       - name: Lint frontend
         run: npm run lint --workspace web
