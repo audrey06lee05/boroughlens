@@ -1,7 +1,7 @@
 /*
  * index.css
- * Global styles: colour variables, base font, and page background.
- * Shared by every component.
+ * Global styles: colour variables, base font, page background, and the
+ * page padding and heading size for small screens. Shared by every component.
  */
 
 :root {
@@ -40,4 +40,20 @@ main {
   max-width: 1120px;
   margin: 0 auto;
   padding: 0 20px;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 6vw, 2rem);
+  line-height: 1.2;
+}
+
+svg {
+  max-width: 100%;
+}
+
+/* Phones: a little less side padding so content gets more width */
+@media (max-width: 600px) {
+  main {
+    padding: 0 16px;
+  }
 }

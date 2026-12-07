@@ -1,6 +1,7 @@
 /*
  * TrendChart.css
- * Styles for the Trends panel and its tab buttons.
+ * Styles for the Trends panel and its tab buttons. On phones the tabs
+ * stretch to the full width and the panels use less padding.
  */
 
 .panel {
@@ -48,4 +49,21 @@
   font-size: 0.78rem;
   color: var(--faint);
   margin: 10px 0 0;
+}
+
+@media (max-width: 520px) {
+  .panel {
+    padding: 16px;
+    margin: 20px 0;
+  }
+
+  .tabs {
+    width: 100%;
+  }
+
+  .tabs button {
+    flex: 1;
+    padding: 6px 8px;
+    font-size: 0.8125rem;
+  }
 }

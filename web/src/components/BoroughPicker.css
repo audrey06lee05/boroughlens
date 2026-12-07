@@ -1,6 +1,7 @@
 /*
  * BoroughPicker.css
- * Styles for the borough chips and the add-a-borough dropdown.
+ * Styles for the borough chips and the add-a-borough dropdown. The remove
+ * button is larger on touch screens so it's easy to tap.
  */
 
 .picker {
@@ -49,4 +50,11 @@
 .picker-hint {
   font-size: 0.8rem;
   color: var(--faint);
+}
+
+@media (pointer: coarse) {
+  .chip button {
+    width: 28px;
+    height: 28px;
+  }
 }

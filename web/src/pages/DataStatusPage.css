@@ -1,6 +1,7 @@
 /*
  * DataStatusPage.css
- * Styles for the data status details table.
+ * Styles for the data status details table. On phones each row becomes a
+ * small card, with each cell's column name shown beside its value.
  */
 
 .table-scroll {
@@ -24,4 +25,40 @@
 .status-table th {
   color: var(--muted);
   font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .status-table thead {
+    display: none;
+  }
+
+  .status-table,
+  .status-table tbody,
+  .status-table tr,
+  .status-table td {
+    display: block;
+  }
+
+  .status-table tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .status-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+    border-bottom: 0;
+    white-space: normal;
+  }
+
+  .status-table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+  }
+
+  .status-table td:first-child {
+    font-weight: 600;
+  }
 }
