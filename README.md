@@ -6,7 +6,7 @@
 
 ✨ Compare London boroughs side by side on crime, rent, house prices and a rent-vs-buy estimate, using official UK open data.
 
-Every number on screen comes from a named public source and shows how recent it is. A background ingestion pipeline pulls data from four government sources into PostgreSQL. Each import is all-or-nothing, safe to re-run, and polite to the upstream API. The API only ever reads from Postgres, so a slow or broken government website never slows down or breaks the site.
+Every number on screen comes from a named public source and shows how recent it is. A background ingestion pipeline pulls data from five official sources into PostgreSQL, each on its own schedule. Each import is all-or-nothing, safe to re-run, and polite to the upstream API. The API only ever reads from Postgres, so a slow or broken government website never slows down or breaks the site.
 
 Built as a backend-focused project: a React + TypeScript frontend, a Node.js + Express + TypeScript API, and PostgreSQL, organised as an npm workspaces monorepo. The data layer is raw SQL with no ORM.
 
@@ -45,14 +45,16 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 | Private rents | ONS Price Index of Private Rents | Monthly | ~18 MB Excel workbook, found by reading the dataset page |
 | Mortgage rates | Bank of England quoted 2-year fixed rates (60–95% LTV) | Monthly | CSV export from the BoE database |
 | Street crime | Police UK API | Monthly | ~400 rate-limited polygon queries per import |
-| Population | ONS Census 2021 (TS001) | Static | Seed file in the repo |
+| Population | ONS mid-year population estimates | Yearly (late July) | ~1 MB Excel workbook, found by reading the dataset page |
+| Population (fallback) | ONS Census 2021 (TS001) | Static | Seed file in the repo, used until estimates are imported |
 | Borough boundaries | ONS Local Authority Districts (Dec 2025) | Static | GeoJSON seed file in the repo |
 
 ## 🗄️ Schema Design
 
-- **areas**: one row per borough, keyed by its ONS code (`E09…`, enforced with a `CHECK`), with its Census 2021 population.
+- **areas**: one row per borough, keyed by its ONS code (`E09…`, enforced with a `CHECK`), with its Census 2021 population as a fallback.
 - **source_releases**: one row per import attempt, with `source`, `source_version` and a `status` of `pending`, `active`, `superseded` or `failed` (plus the error message if it failed). `UNIQUE (source, source_version)` makes re-imports do nothing, and a partial unique index allows **at most one active release per source**.
-- **house_prices**, **rents**, **mortgage_rates**, **crime_counts**: the data itself. Every row belongs to a release via `release_id` (`ON DELETE CASCADE`), so a whole import is swapped in or out at once.
+- **house_prices**, **rents**, **mortgage_rates**, **crime_counts**, **populations**: the data itself. Every row belongs to a release via `release_id` (`ON DELETE CASCADE`), so a whole import is swapped in or out at once.
+- **population_for(borough, date)**: a SQL function that returns the population to divide crime by: the newest estimate for that year or earlier from the active release, or the Census 2021 figure if none is loaded. The overview, crime breakdown and trend chart all use it, so they can't disagree.
 - Money is `NUMERIC`, not float. Months are stored as the first of the month, enforced with a `CHECK`.
 - Migrations are plain numbered SQL files. Each runs in a transaction and is recorded in `schema_migrations`.
 
@@ -70,11 +72,12 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 | `api/src/db/` | Connection pool, migration runner, borough seeding |
 | `api/src/ingest/runIngestion.ts` | Runs one import: lock, create the pending release, write in one transaction, activate |
 | `api/src/ingest/fetchWithRetry.ts` | Timeouts, retries with backoff and jitter, `Retry-After` support |
-| `api/src/ingest/{hpi,ons,boe,police}/` | One adapter per source: find the latest version, download it, parse it |
+| `api/src/ingest/{hpi,ons,boe,police,population}/` | One adapter per source: find the latest version, download it, parse it |
 | `api/src/{overview,crime,trends,rates,sources}/` | One folder per endpoint, each split into routes → service → repository |
 | `api/src/app.ts` | Builds the Express app with the database passed in, so tests can use a fake |
 | `.github/workflows/ci.yml` | Lint, type-check, build, test and smoke-test on every push |
-| `.github/workflows/ingest.yml` | Weekly scheduled import of all four sources into the production database |
+| `.github/workflows/ingest.yml` | Weekly scheduled import of the four monthly sources into the production database |
+| `.github/workflows/population.yml` | Yearly population import (runs 1 Aug, 1 Sep and 1 Oct to catch the summer release) |
 | `render.yaml` | Render Blueprint for the API and the static frontend |
 
 ### Architecture Decisions
@@ -89,7 +92,10 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 - **Validate at every boundary**: parsers find columns by name, validate every row with Zod, and check the whole file (e.g. every borough present, no duplicates). The database repeats the important rules with `CHECK`, `UNIQUE` and foreign keys, and the frontend validates every API response with Zod.
 - **Missing data is `null`, never `0`**: a borough-month with zero crimes is treated as missing upstream data and fails the import, rather than showing a wrong "0 crimes".
 - **Streaming the ONS workbook**: the ~18 MB Excel file is read row by row, using ~250 MB of memory instead of ~975 MB loading it whole.
+- **Sources on different schedules, same pipeline**: four sources publish monthly, population yearly, and the Census once a decade. Each runs through the same `DataSource` interface and release pattern; only the schedule differs. The yearly import runs three times (August to October) so a late ONS release or a delayed run isn't missed, and the extra runs skip it as already imported.
+- **Crime rates use the matching year's population**: each month's crime count is divided by that year's ONS estimate, not one fixed figure, because some boroughs have grown or shrunk noticeably since 2021.
 - **Scheduled imports run as separate jobs**: the weekly GitHub Actions workflow applies migrations first, then imports each source in its own job, so one government site being down doesn't block the other three. A failed job emails me, and the site keeps serving the last good data. The workflow also re-enables itself on every run, so GitHub never pauses the schedule for inactivity.
+- **Migrations run before the new code serves**: Render's start command applies migrations first, so a deploy never runs new queries against an old schema. It's safe to run on every start because migrations are recorded, idempotent and protected by an advisory lock.
 - **The API never calls government websites**: it only reads Postgres. Responses are cached for 5 minutes (`Cache-Control`), the health check returns 503 when the database is down, the server shuts down cleanly on `SIGTERM`, and errors never leak internal details to the client.
 
 ## 🔌 API Endpoints
@@ -97,7 +103,7 @@ https://github.com/user-attachments/assets/dca9bbc6-a472-4256-8a72-fb377a222d3a
 | Method | Endpoint | Returns |
 |---|---|---|
 | GET | `/api/health` | Server + database health check (503 if the database is down) |
-| GET | `/api/overview` | Latest crime, rent and house price figures for every borough, with population |
+| GET | `/api/overview` | Latest crime, rent and house price figures for every borough, with the population used and its year |
 | GET | `/api/crime` | Each borough's crime over the last 12 months, by category |
 | GET | `/api/trends` | Monthly series for crime, rent and house prices, per borough |
 | GET | `/api/rates` | Latest Bank of England 2-year fixed rate for each LTV band |
@@ -116,7 +122,7 @@ Hosted on free plans, so the API sleeps when nobody has used it for 15 minutes. 
 | Database | Neon (managed Postgres) | Free plan, no expiry |
 | API | Render web service | Redeploys on every push to `main` |
 | Frontend | Render static site | Forwards `/api/*` to the API, so there's one origin and no CORS |
-| Data imports | GitHub Actions (`ingest.yml`) | Every Monday, or on demand from the Actions tab |
+| Data imports | GitHub Actions (`ingest.yml`, `population.yml`) | Every Monday for the monthly sources, each August to October for population, or on demand from the Actions tab |
 
 How it was set up:
 
@@ -155,6 +161,7 @@ Requires Node 20+ and Docker Desktop.
    npm run ingest --workspace api -- rates    # Bank of England
    npm run ingest --workspace api -- rent     # ONS (downloads ~18 MB)
    npm run ingest --workspace api -- crime    # Police UK (a few minutes, rate-limited)
+   npm run ingest --workspace api -- population # ONS mid-year estimates
    ```
 6. Start the API:
    ```bash
@@ -204,7 +211,7 @@ The **Data status** page shows each source's current version, the month its data
 ## ⚠️ Limitations
 
 - Crime locations are approximate (Police UK anonymises them) and only cover reported street crime.
-- Per-1,000 rates use Census 2021 populations. Central boroughs like Westminster have far more visitors than residents, which inflates their per-resident crime rates.
+- Per-1,000 rates use ONS mid-year population estimates, which are yearly and published about 13 months after the date they describe, so recent months use the latest available year. Central boroughs like Westminster have far more visitors than residents, which inflates their per-resident crime rates.
 - Rents and prices are borough averages, not individual properties.
 - The rent-vs-buy estimate ignores house-price growth and investment returns on the deposit. It is not financial advice.
 - Crime history is 12 months. 24 would roughly double the Police UK import time.

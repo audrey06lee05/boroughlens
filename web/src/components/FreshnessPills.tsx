@@ -21,7 +21,7 @@ export default function FreshnessPills({ sources }: Props) {
       <div className="pills">
         {sources.map((s) => {
           const status =
-            s.dataTo === null ? "missing" : isStale(s.dataTo) ? "stale" : "ok";
+            s.dataTo === null ? "missing" : isStale(s.dataTo, s.staleAfterDays) ? "stale" : "ok";
           return (
             <div key={s.id} className={`pill ${status}`}>
               <strong>{s.label}</strong>

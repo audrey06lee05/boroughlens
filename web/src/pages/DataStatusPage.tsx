@@ -47,7 +47,7 @@ export default function DataStatusPage({ sources }: Props) {
                   <td data-label="Status">
                     {s.dataTo === null
                       ? "Not available"
-                      : isStale(s.dataTo)
+                      : isStale(s.dataTo, s.staleAfterDays)
                         ? "⚠ Stale"
                         : "Up to date"}
                   </td>

@@ -1,7 +1,7 @@
 /**
  * sources.test.ts
- * Tests the source-status mapping (labels, nulls for never-imported sources,
- * no raw error text) and the GET /api/sources route.
+ * Tests the source-status mapping (labels, stale thresholds, nulls for
+ * never-imported sources, no raw error text) and the GET /api/sources route.
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -15,6 +15,7 @@ const rows: SourceDbRow[] = [
   { id: "rent", data_to: null, updated: null, last_failed: "2026-12-01", last_error: "HTTP 500" },
   { id: "price", data_to: "2026-09", updated: "2026-12-06", last_failed: null, last_error: null },
   { id: "rates", data_to: null, updated: null, last_failed: null, last_error: null },
+  { id: "population", data_to: "2025-06", updated: "2026-12-08", last_failed: null, last_error: null },
 ];
 
 describe("toSourceStatuses", () => {
@@ -25,7 +26,14 @@ describe("toSourceStatuses", () => {
       dataTo: "2026-09",
       publishedAt: "2026-12-06",
       lastImportFailedAt: null,
+      staleAfterDays: 90,
     });
+  });
+
+  it("gives the yearly population source a longer stale threshold", () => {
+    const population = toSourceStatuses(rows)[4];
+    expect(population.label).toBe("Population · ONS");
+    expect(population.staleAfterDays).toBeGreaterThan(365);
   });
 
   it("returns nulls for a source that has never been imported", () => {
@@ -42,11 +50,11 @@ describe("toSourceStatuses", () => {
 });
 
 describe("GET /api/sources", () => {
-  it("returns all four sources and is never cached", async () => {
+  it("returns every source and is never cached", async () => {
     const db: Db = { query: vi.fn(async () => ({ rows })) as unknown as Db["query"] };
     const res = await request(createApp(db)).get("/api/sources");
     expect(res.status).toBe(200);
-    expect(res.body.map((s: { id: string }) => s.id)).toEqual(["crime", "rent", "price", "rates"]);
+    expect(res.body.map((s: { id: string }) => s.id)).toEqual(["crime", "rent", "price", "rates", "population"]);
     expect(res.headers["cache-control"]).toBe("no-cache");
   });
 });

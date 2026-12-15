@@ -14,6 +14,7 @@ const hackney: OverviewDbRow = {
   gss_code: "E09000012",
   name: "Hackney",
   population: 259200,
+  population_year: 2025,
   price_month: "2026-09",
   average_price: "630415.00",
   price_change_pct: "-3.20",
@@ -82,6 +83,11 @@ describe("toOverview", () => {
       period: "2026-09",
       publishedAt: "2026-12-06",
     });
+  });
+
+  it("passes through which population year was used, or null for the Census fallback", () => {
+    expect(toOverview([hackney])[0].populationYear).toBe(2025);
+    expect(toOverview([{ ...hackney, population_year: null }])[0].populationYear).toBeNull();
   });
 
   it("returns null for metrics that haven't been ingested", () => {

@@ -1,7 +1,8 @@
 /*
  * FreshnessPills.css
  * Styles for the data freshness boxes: green "Up to date" or amber "Stale".
- * Four across on laptops, 2 x 2 on tablets, one per row on phones.
+ * Five across on laptops, three on small laptops and tablets in landscape,
+ * two on tablets in portrait, one per row on phones.
  */
 
 .section-sub {
@@ -11,7 +12,7 @@
 
 .pills {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
   margin-bottom: 28px;
 }
@@ -56,7 +57,13 @@
   color: var(--muted);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1100px) {
+  .pills {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
   .pills {
     grid-template-columns: repeat(2, 1fr);
   }

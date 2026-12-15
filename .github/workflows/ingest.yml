@@ -4,8 +4,9 @@
 # imports all four sources against the hosted database. Each source runs as its
 # own job, so one government site being down doesn't stop the other three.
 # Re-running is safe: a version that's already imported is skipped.
-# The keepalive job stops GitHub pausing this schedule after 60 days without
-# commits: re-enabling the workflow resets GitHub's inactivity timer.
+# The keepalive job stops GitHub pausing the schedules after 60 days without
+# commits: re-enabling a workflow resets GitHub's inactivity timer. It also
+# keeps the yearly population workflow (population.yml) enabled.
 
 name: Ingest data
 
@@ -24,7 +25,7 @@ env:
 
 permissions:
   contents: read
-  actions: write # only so the keepalive job can re-enable this workflow
+  actions: write # only so the keepalive job can re-enable the scheduled workflows
 
 jobs:
   prepare:
@@ -64,7 +65,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Re-enable this workflow (resets the 60-day inactivity timer)
+      - name: Re-enable the scheduled workflows (resets the 60-day inactivity timer)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/ingest.yml/enable"
+        run: |
+          for wf in ingest.yml population.yml; do
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wf/enable"
+          done

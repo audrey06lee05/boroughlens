@@ -2,7 +2,9 @@
  * overviewRepository.ts
  * SQL for the overview endpoint: every borough with its latest house price,
  * latest rent and last-12-months crime total, each from that source's ACTIVE
- * release (nulls if none yet).
+ * release (nulls if none yet), and the population used for its crime rate:
+ * population_for() picks the ONS estimate for the crime data's year, or the
+ * Census 2021 figure if no estimate has been imported (population_year null).
  */
 
 import type { Db } from "../app";
@@ -11,6 +13,7 @@ export type OverviewDbRow = {
   gss_code: string;
   name: string;
   population: number;
+  population_year: number | null;
   price_month: string | null;
   average_price: string | null;
   price_change_pct: string | null;
@@ -51,7 +54,8 @@ export async function getOverviewRows(db: Db): Promise<OverviewDbRow[]> {
     )
     SELECT ar.gss_code,
            ar.name,
-           ar.population,
+           pop.population,
+           pop.estimate_year                  AS population_year,
            to_char(p.month, 'YYYY-MM')        AS price_month,
            p.average_price::text              AS average_price,
            p.annual_change_pct::text          AS price_change_pct,
@@ -67,6 +71,7 @@ export async function getOverviewRows(db: Db): Promise<OverviewDbRow[]> {
     LEFT JOIN latest_price p USING (gss_code)
     LEFT JOIN latest_rent r USING (gss_code)
     LEFT JOIN crime_totals c USING (gss_code)
+    CROSS JOIN LATERAL population_for(ar.gss_code, COALESCE(c.month, current_date)) pop
     ORDER BY ar.name
   `);
   return rows;

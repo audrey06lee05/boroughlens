@@ -13,7 +13,9 @@ services:
     plan: free
     region: frankfurt
     buildCommand: npm ci --include=dev
-    startCommand: npm run start --workspace api
+    # Apply any new migrations before serving, so new code never runs against an old schema.
+    # Safe on every start: migrations are recorded, idempotent and protected by an advisory lock.
+    startCommand: npm run migrate --workspace api && npm run start --workspace api
     healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION

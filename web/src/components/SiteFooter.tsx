@@ -28,15 +28,20 @@ const SOURCES = [
     url: "https://www.bankofengland.co.uk/boeapps/database/",
   },
   {
-    label: "ONS Census 2021 (TS001)",
+    label: "ONS mid-year population estimates",
     note: "population",
+    url: "https://www.ons.gov.uk/peoplepopulationandcommunity/populationandmigration/populationestimates/datasets/estimatesofthepopulationforenglandandwales",
+  },
+  {
+    label: "ONS Census 2021 (TS001)",
+    note: "population fallback",
     url: "https://www.ons.gov.uk/datasets/TS001/editions/2021/versions/1",
   },
 ];
 
 const LIMITATIONS = [
   "Crime figures cover reported street crime only, with locations approximated by Police UK.",
-  "Per-1,000 rates use 2021 Census populations.",
+  "Per-1,000 rates use ONS mid-year population estimates for the same year (yearly, so they lag a little), falling back to Census 2021 if none are loaded.",
   "Rents and prices are borough averages, not individual properties.",
   "The rent vs buy estimate ignores house-price growth and investment returns on your deposit.",
   'BoroughLens doesn\'t produce a "liveability" score. It shows cited figures and leaves the judgement to you.',

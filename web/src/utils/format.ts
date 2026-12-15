@@ -21,12 +21,13 @@ export function formatPeriod(period: string): string {
   });
 }
 
-// Data > 90 days old = stale
-export function isStale(dataTo: string, today: Date = new Date()): boolean {
+// Stale = more than staleAfterDays since the end of the data's last month.
+// The API sends the threshold per source (monthly sources vs yearly population).
+export function isStale(dataTo: string, staleAfterDays: number, today: Date = new Date()): boolean {
   const [year, month] = dataTo.split("-").map(Number);
   const endOfMonth = new Date(year, month, 0);
   const ageInDays = (today.getTime() - endOfMonth.getTime()) / 86_400_000;
-  return ageInDays > 90;
+  return ageInDays > staleAfterDays;
 }
 
 export function formatDay(iso: string): string {

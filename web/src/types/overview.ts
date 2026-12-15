@@ -19,6 +19,7 @@ export const BoroughOverviewSchema = z.object({
   code: z.string(),
   name: z.string(),
   population: z.number(),
+  populationYear: z.number().nullable(), // null = Census 2021 fallback
   crimePer1000: MetricSchema.nullable(),
   averageRent: MetricSchema.nullable(),
   averagePrice: MetricSchema.nullable(),

@@ -1,0 +1,37 @@
+# population.yml
+# Imports the ONS mid-year population estimates, which come out once a year
+# (usually late July). It runs on the 1st of August, September and October, so
+# a late release or a delayed run still gets picked up; once that year's
+# estimates are in, the later runs skip them as already imported.
+# Can also be run by hand from the Actions tab.
+
+name: Ingest population
+
+on:
+  schedule:
+    - cron: "29 7 1 8-10 *" # 07:29 UTC on 1 Aug, 1 Sep and 1 Oct
+  workflow_dispatch:
+
+# Shares the "ingest" group with the weekly workflow, so the two never overlap.
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations
+        run: npm run migrate --workspace api
+      - name: Ingest population
+        run: npm run ingest --workspace api -- population

@@ -1,7 +1,9 @@
 /**
  * crimeRepository.ts
  * SQL for the crime breakdown endpoint: total crimes per borough and Police UK
- * category over the ACTIVE crime release's 12 months, plus that period.
+ * category over the ACTIVE crime release's 12 months, plus that period and the
+ * population to divide by (the ONS estimate for the period's last year, or
+ * Census 2021 as a fallback).
  */
 
 import type { Db } from "../app";
@@ -25,14 +27,20 @@ export async function getCrimeRows(db: Db): Promise<CrimeDbRow[]> {
              to_char(max(c.month), 'YYYY-MM') AS period_to
       FROM crime_counts c
       JOIN active r ON r.id = c.release_id
+    ),
+    pops AS (
+      SELECT ar.gss_code, pop.population
+      FROM areas ar
+      CROSS JOIN period p
+      CROSS JOIN LATERAL population_for(ar.gss_code, to_date(p.period_to, 'YYYY-MM')) pop
     )
-    SELECT c.gss_code, ar.population, c.category, sum(c.crime_count)::int AS crimes,
+    SELECT c.gss_code, pops.population, c.category, sum(c.crime_count)::int AS crimes,
            p.period_from, p.period_to
     FROM crime_counts c
     JOIN active r ON r.id = c.release_id
-    JOIN areas ar USING (gss_code)
+    JOIN pops USING (gss_code)
     CROSS JOIN period p
-    GROUP BY c.gss_code, ar.population, c.category, p.period_from, p.period_to
+    GROUP BY c.gss_code, pops.population, c.category, p.period_from, p.period_to
     ORDER BY c.gss_code
   `);
   return rows;

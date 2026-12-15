@@ -9,36 +9,16 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ExcelJS from "exceljs";
-import JSZip from "jszip";
 import { describe, it, expect } from "vitest";
 import { parseOnsRents } from "./parseOnsRents";
 import { findLatestFile } from "./onsSource";
+import { inExcelOrder } from "../../../test/excel";
 
 const FIXTURE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../test/fixtures/ons-rents-sample-2026-10.xlsx");
 const realXlsx = readFileSync(FIXTURE);
 const BOROUGHS = new Set(Array.from({ length: 32 }, (_, i) => `E09${String(i + 2).padStart(6, "0")}`));
 const HEADER = ["Time period", "Area code", "Area name", "Region or country name", "Index", "Monthly change", "Annual change", "Rental price"];
 const OCT = new Date(Date.UTC(2026, 9, 1));
-
-function zipRank(name: string): number {
-  if (name === "[Content_Types].xml") return 0;
-  if (name.startsWith("_rels/")) return 1;
-  if (name.startsWith("docProps/")) return 2;
-  if (name === "xl/workbook.xml") return 3;
-  if (name.startsWith("xl/_rels/")) return 4;
-  if (name.startsWith("xl/worksheets/")) return 6;
-  return 5;
-}
-
-async function inExcelOrder(file: Buffer): Promise<Buffer> {
-  const src = await JSZip.loadAsync(file);
-  const out = new JSZip();
-  const names = Object.keys(src.files).filter((n) => !src.files[n].dir);
-  for (const name of names.sort((a, b) => zipRank(a) - zipRank(b))) {
-    out.file(name, await src.files[name].async("uint8array"));
-  }
-  return out.generateAsync({ type: "nodebuffer" });
-}
 
 async function workbook(rows: unknown[][], header = HEADER): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();

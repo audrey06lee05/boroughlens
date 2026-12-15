@@ -56,7 +56,7 @@ export default function OverviewCard({ borough, colour }: Props) {
       <h3>{borough.name}</h3>
       <p className="card-meta">
         {borough.code} · population {borough.population.toLocaleString("en-GB")}{" "}
-        (Census 2021)
+        ({borough.populationYear === null ? "Census 2021" : `ONS mid-${borough.populationYear} estimate`})
       </p>
       <MetricRow
         label="Crimes per 1,000 residents (12 months)"

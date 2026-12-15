@@ -7,7 +7,7 @@
 
 import type { PoolClient } from "pg";
 
-export type SourceId = "crime" | "rent" | "price" | "rates";
+export type SourceId = "crime" | "rent" | "price" | "rates" | "population";
 
 export type DiscoveredRelease = {
   version: string;
