@@ -5,10 +5,13 @@
  * download + parse (outside any transaction) -> in ONE transaction: write rows,
  * supersede the old active release, activate the new one.
  * Any failure marks the release 'failed' and leaves the previous data serving.
+ * The lock's connection gets a heartbeat while the import runs (see
+ * holdConnection.ts), so a long download can't let the database go to sleep.
  */
 
 import type { Pool } from "pg";
 import type { DataSource } from "./types";
+import { holdConnection } from "./holdConnection";
 
 export type IngestionResult =
   | { status: "locked" }
@@ -51,6 +54,7 @@ export async function runIngestion<T extends { dataTo: string }, Raw>(
 ): Promise<IngestionResult> {
   const lockKey = `ingest:${source.id}`;
   const lockClient = await pool.connect();
+  let broken = false;
   try {
     const { rows } = await lockClient.query<{ locked: boolean }>(
       "SELECT pg_try_advisory_lock(hashtext($1)) AS locked",
@@ -58,6 +62,7 @@ export async function runIngestion<T extends { dataTo: string }, Raw>(
     );
     if (!rows[0].locked) return { status: "locked" };
 
+    const held = holdConnection(lockClient);
     try {
       const release = await source.discover();
       if (!release) return { status: "no-release-found" };
@@ -69,6 +74,10 @@ export async function runIngestion<T extends { dataTo: string }, Raw>(
         const raw = await source.download(release);
         const areas = await pool.query<{ gss_code: string }>("SELECT gss_code FROM areas");
         const parsed = await source.parse(raw, { boroughCodes: new Set(areas.rows.map((a) => a.gss_code)) });
+
+        // If the lock's connection dropped, another run may now hold the lock:
+        // fail rather than activate.
+        held.check();
 
         const client = await pool.connect();
         try {
@@ -100,9 +109,14 @@ export async function runIngestion<T extends { dataTo: string }, Raw>(
         return { status: "failed", version: release.version, releaseId, error: message };
       }
     } finally {
-      await lockClient.query("SELECT pg_advisory_unlock(hashtext($1))", [lockKey]);
+      held.stop();
+      if (held.isLost()) {
+        broken = true; // the lock ended with the connection's session
+      } else {
+        await lockClient.query("SELECT pg_advisory_unlock(hashtext($1))", [lockKey]);
+      }
     }
   } finally {
-    lockClient.release();
+    lockClient.release(broken); // true = discard a broken connection instead of reusing it
   }
 }
