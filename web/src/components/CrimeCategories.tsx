@@ -72,7 +72,7 @@ export default function CrimeCategories({ boroughs, crime, colours }: Props) {
       {first && (
         <p className="chart-caption">
           Source: Police UK street-level crime, {formatPeriod(first.periodFrom)}{" "}
-          to {formatPeriod(first.periodTo)}. Population: ONS Census 2021.
+          to {formatPeriod(first.periodTo)}. Population: ONS mid-year estimates.
           Central boroughs have far more visitors than residents, which inflates
           their per-resident rates.
         </p>
